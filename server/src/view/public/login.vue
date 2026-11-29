@@ -59,7 +59,7 @@ async function handleLogin() {
 		if (res.success) {
 			Cookies.set(authTokenKey, res.authToken);
 			localStorage.setItem(refreshTokenKey, res.refreshToken);
-			user!.value = parseJWT(authTokenKey);
+			user!.value = parseJWT(res.authToken);
 		} else {
 			notification({
 				theme: "danger",
