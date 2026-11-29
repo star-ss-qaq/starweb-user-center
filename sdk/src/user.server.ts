@@ -7,7 +7,8 @@ import {
 import { RouteInfo } from "@thestarweb/star-framework-route";
 import { getMetadata, initMetadata } from "@thestarweb/star-framework-utils";
 import { parseCookie, stringifyCookie } from "cookie";
-import { PermissionNames } from "./types";
+import { PermissionMap, PermissionNames } from "./types";
+import { AddInterceptor } from "@thestarweb/star-framework-app-web";
 
 const metaKey = Symbol();
 export function RequireLogin(
@@ -53,14 +54,18 @@ export interface LoginInfo {
 	uid: number;
 }
 // @side-only server
-export function createLoginInterceptor(baseUrl: string): Interceptor {
-	return async (prop, next) => {
+export function ApplyUserFun(
+	systemName: string,
+	permissionMap: PermissionMap,
+	baseUrl: string[],
+) {
+	return AddInterceptor(async (prop, next) => {
 		const cookie = prop.header.cookie
 			? parseCookie(prop.header.cookie)
 			: Object.create(null);
 		let { shouldLogin } = checkShouldLogin(prop.route);
 		if (cookie.token) {
-			const user = await getSfRequest().post(
+			const { user, hasPermission } = await getSfRequest().post(
 				"@thestarweb/star-web-user-center-server:/check",
 				{
 					// @ts-ignore
@@ -70,6 +75,9 @@ export function createLoginInterceptor(baseUrl: string): Interceptor {
 					},
 				},
 			);
+			if (!hasPermission) {
+				return new ResponseWithMeta(null, { code: 403 });
+			}
 			if (user) {
 				prop.context.user = user;
 				prop.context.uid = user.uid;
@@ -79,7 +87,7 @@ export function createLoginInterceptor(baseUrl: string): Interceptor {
 			return new ResponseWithMeta(null, { code: 401 });
 		}
 		return next(prop);
-	};
+	});
 }
 export function Uid() {
 	return Context("uid");

@@ -1,5 +1,5 @@
 import Cookies from "js-cookie";
-import { LoginInfo } from "./login.interceptor";
+import { LoginInfo } from "./user.server";
 
 export function initWeb(
 	baseUrl: string,

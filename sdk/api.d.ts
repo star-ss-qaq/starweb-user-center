@@ -51,8 +51,9 @@ declare module "@thestarweb/star-framework-app-web"{
 			},
 			"/check":{
 				prop:{
+					body:{"withPermission"?: string[],"system": string,},
 				},
-				return:{"username": string,"uid": number,}
+				return:{"user": {"username": string,"uid": number,},"hasPermission": boolean,}
 			},
 		}
 	}

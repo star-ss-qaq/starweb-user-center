@@ -29,4 +29,14 @@ export class PermissionService {
 		}
 		return false;
 	}
+	async checkPermissions(
+		uid: number,
+		systemPre: string,
+		permissions: string[],
+	) {
+		const res = await Promise.all(
+			permissions.map((i) => this.checkPermission(uid, systemPre, i)),
+		);
+		return res.every((i) => i);
+	}
 }

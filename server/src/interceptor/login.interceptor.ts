@@ -8,6 +8,7 @@ import { getMetadata, initMetadata } from "@thestarweb/star-framework-utils";
 import { setCookie } from "./cookie.interceptor";
 import { checkShouldLogin } from "@thestarweb/star-web-user-center-sdk";
 import { PermissionService } from "@/service/permission.service";
+import { systemName } from "@/const/system-name";
 
 export interface LoginInfo {
 	username: string;
@@ -45,12 +46,13 @@ export function createLoginInterceptor(
 					`${prop.context.prefix}login?from=${encodeURIComponent(prop.url.pathname + prop.url.search + prop.url.hash)}`,
 				);
 			}
-			const res = await Promise.all(
-				withPermission.map((i) =>
-					permissionService.checkPermission(prop.context.user.uid, "sucs", i),
-				),
-			);
-			if (res.some((i) => !i)) {
+			if (
+				!(await permissionService.checkPermissions(
+					prop.context.user.uid,
+					systemName,
+					withPermission,
+				))
+			) {
 				throw new Error("权限不足");
 			}
 		}
