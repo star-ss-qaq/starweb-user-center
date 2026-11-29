@@ -1,4 +1,5 @@
 import {
+	AddServerMeta,
 	Context,
 	getSfRequest,
 	ResponseWithMeta,
@@ -53,21 +54,21 @@ export interface LoginInfo {
 	username: string;
 	uid: number;
 }
-// @side-only server
 export function ApplyUserFun(
 	systemName: string,
 	permissionMap: PermissionMap,
 	baseUrl: string[],
-) {
-	return AddInterceptor(async (prop, next) => {
+): ClassDecorator {
+	const interceptor = AddInterceptor(async (prop, next) => {
 		const cookie = prop.header.cookie
 			? parseCookie(prop.header.cookie)
 			: Object.create(null);
-		let { shouldLogin } = checkShouldLogin(prop.route);
+		let { shouldLogin, withPermission } = checkShouldLogin(prop.route);
 		if (cookie.token) {
 			const { user, hasPermission } = await getSfRequest().post(
 				"@thestarweb/star-web-user-center-server:/check",
 				{
+					body: { system: systemName, withPermission },
 					// @ts-ignore
 					header: {
 						cookie: stringifyCookie({ token: cookie.token }),
@@ -88,6 +89,15 @@ export function ApplyUserFun(
 		}
 		return next(prop);
 	});
+	const meta = AddServerMeta("info-for-sucs", {
+		systemName,
+		permissionMap,
+		baseUrl,
+	});
+	return function (obj) {
+		interceptor(obj);
+		meta(obj);
+	};
 }
 export function Uid() {
 	return Context("uid");

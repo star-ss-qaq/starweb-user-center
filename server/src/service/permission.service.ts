@@ -17,7 +17,6 @@ export class PermissionService {
 		while ((i = permission.indexOf(".", i + 1)) >= 0) {
 			allPermission.push(`${systemPre}.${permission.substring(0, i)}.*`);
 		}
-		console.log(allPermission);
 		const ret = await db
 			.select("permission")
 			.addSelect()

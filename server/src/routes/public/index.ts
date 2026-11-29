@@ -4,10 +4,12 @@ import { PermissionService } from "@/service/permission.service";
 import {
 	Body,
 	Get,
+	getSfRequest,
 	Header,
 	Ip,
 	LocationTo,
 	Post,
+	ServerError,
 	View,
 } from "@thestarweb/star-framework-app-web";
 import { VueRender } from "@thestarweb/star-framework-app-web-vue";
@@ -74,11 +76,24 @@ export class PublicRoute {
 		return { user: user!, hasPermission };
 	}
 
+	async getAllowUrl() {
+		const meta = await getSfRequest().get("sf-web-runtime:/service-meta", {});
+		return meta.flatMap((m) => m.meta?.["info-for-sucs"]?.baseUrl || []);
+	}
 	@View(
 		"/token-message",
 		new VueRender(() => import("@/view/token-message.vue")),
 	)
-	tokenMessage(@Header("referer") referer: string) {
+	async tokenMessage(@Header("referer") referer: string) {
+		const meta = await getSfRequest().get("sf-web-runtime:/service-meta", {});
+		const allowUrl = meta.flatMap(
+			(m) => m.meta?.["info-for-sucs"]?.baseUrl || [],
+		);
+		console.log(allowUrl);
+		if (!allowUrl.some((i) => referer.startsWith(i))) {
+			throw new ServerError("this url is not allow", 403);
+		}
+
 		const url = new URL(referer);
 		return { origin: url.origin };
 	}

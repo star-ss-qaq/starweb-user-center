@@ -30,7 +30,11 @@ export function createLoginInterceptor(
 				prop.context.user = user;
 				prop.context.uid = user.uid;
 				if (user.newToken) {
-					setCookie({ name: "token", value: user.newToken });
+					setCookie({
+						name: "token",
+						value: user.newToken,
+						path: prop.context.prefix || "/",
+					});
 				}
 			}
 		}
