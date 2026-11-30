@@ -10,6 +10,7 @@ export const db = SFSideSwitch({
 		{
 			database: {
 				default: {
+					name: process.env.DB_NAME,
 					tables: {
 						users,
 						tokens,
@@ -20,10 +21,15 @@ export const db = SFSideSwitch({
 			},
 			defaultDatabase: "default" as const,
 		},
-		{
-			type: "sqlite",
-			file: process.env.SQLITE_FILE || join(process.cwd(), "./db.sqlite"),
-		},
+		process.env.MYSQL_CONNECTION
+			? {
+					type: "mysql",
+					connection: process.env.MYSQL_CONNECTION,
+				}
+			: {
+					type: "sqlite",
+					file: process.env.SQLITE_FILE || join(process.cwd(), "./db.sqlite"),
+				},
 	),
 })!;
 if (process.env.NODE_ENV === "development") {
