@@ -13,5 +13,6 @@ const buildAt = process.env.BUILD_AT;
 p {
 	text-align: center;
 	margin: 0.5em;
+	width: calc(100vw - 20px);
 }
 </style>

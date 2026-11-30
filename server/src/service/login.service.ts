@@ -1,5 +1,6 @@
 import { db } from "@/database";
 import { tokens } from "@/database/tokens";
+import { ServerError } from "@thestarweb/star-framework-app-web";
 import { Or } from "@thestarweb/star-framework-db";
 import { createHash } from "crypto";
 import jwt, { JwtPayload } from "jsonwebtoken";
@@ -72,7 +73,7 @@ export class LoginService {
 			.where(Or({ ip: prop.ip }, { id: prop.username }))
 			.one();
 		if (count >= 5) {
-			throw new Error("短时间内尝试次数过多");
+			throw new ServerError("短时间内尝试次数过多");
 		}
 		await db
 			.insert("loginLimit")

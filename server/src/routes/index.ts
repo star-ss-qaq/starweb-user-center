@@ -15,7 +15,14 @@ import Global from "@/view/global.vue";
 import { PermissionService } from "@/service/permission.service.js";
 
 @AddInterceptor([cookieInterceptor])
-@Layout(new VueRender(() => Global))
+@Layout(new VueRender(() => Global),(o) => ({
+	...o,
+	title: o.title ? `${o.title} - 星星站点用户中心` : "星星站点用户中心",
+	htmlMeta: {
+		...o.htmlMeta,
+		viewport: "width=device-width, initial-scale=1.0",
+	},
+}))
 export class Route {
 	constructor(
 		private loginService: SFSideOnly<"server", LoginService>,
