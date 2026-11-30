@@ -36,6 +36,12 @@ export function createLoginInterceptor(
 						path: prop.context.prefix || "/",
 					});
 				}
+			} else {
+				setCookie({
+					name: "token",
+					value: undefined,
+					path: prop.context.prefix || "/",
+				});
 			}
 		}
 		let { shouldLogin, withPermission } = checkShouldLogin(prop.route);
