@@ -1,6 +1,6 @@
 <template>
 	<Page :menu="menu">
-		<template #header>
+		<template #headerRight>
 			{{ user?.username }}
 			<a href="javascript:void(0)" @click="handleLogout">退出</a>
 		</template>
@@ -19,11 +19,15 @@ import { MenuItem, Page } from "@thestarweb/ui";
 import { inject, Ref, watch } from "vue";
 import Cookies from "js-cookie";
 const user = inject<Ref<LoginInfo | null>>("user");
-watch(()=>user,()=>{
-	if(!user?.value){
-		history.pushState("", "", `${prefix}login`);
-	}
-},{deep:true})
+watch(
+	() => user,
+	() => {
+		if (!user?.value) {
+			history.pushState("", "", `${prefix}login`);
+		}
+	},
+	{ deep: true },
+);
 
 const prefix = usePrefix();
 const menu: MenuItem[] = [
@@ -37,8 +41,8 @@ async function handleLogout() {
 	isLogout = true;
 	try {
 		await request.post("self:/home/logout", {});
-			localStorage.removeItem(refreshTokenKey);
-			Cookies.remove(authTokenKey);
+		localStorage.removeItem(refreshTokenKey);
+		Cookies.remove(authTokenKey);
 		if (user) {
 			user.value = null;
 		}
