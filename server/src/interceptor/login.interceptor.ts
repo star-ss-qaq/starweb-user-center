@@ -25,6 +25,7 @@ export function createLoginInterceptor(
 				prop.context.cookie.token,
 				prop.header["user-agent"],
 				prop.context.ip,
+				prop.url.protocol !== "sf-inner-call:",
 			);
 			if (user) {
 				prop.context.user = user;

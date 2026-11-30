@@ -42,6 +42,10 @@ declare module "@thestarweb/star-framework-app-web"{
 				},
 				return:any
 			},
+			"/renewToken":{
+				prop:{},
+				return:any
+			},
 			"/refreshToken":{
 				prop:{
 					body:string,

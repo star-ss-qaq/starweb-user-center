@@ -5,7 +5,7 @@
 import { authTokenKey, refreshTokenKey } from "@/const/keys";
 import { onMounted, ref, provide, shallowRef, watch, computed } from "vue";
 import Cookies from "js-cookie";
-import { useRequest } from "@thestarweb/star-framework-app-web-vue";
+import { usePrefix, useRequest } from "@thestarweb/star-framework-app-web-vue";
 import type { LoginInfo } from "@/interceptor/login.interceptor";
 import { parseJWT } from "@/utils/parse-jwt";
 
@@ -22,6 +22,8 @@ const user = computed({
 	},
 });
 provide("user", user);
+const prefix = usePrefix();
+const cookPath = prefix;
 
 let timeout: NodeJS.Timeout | undefined;
 async function check() {
@@ -37,10 +39,10 @@ async function check() {
 			if (ret) {
 				const expIn = ret.exp - Date.now() / 1000;
 				if (expIn < 20) {
-					await request.get("self:/", {});
+					await request.post("self:/renewToken", {});
 					return checkAK();
 				} else {
-					setTimeout(check, expIn * 1000);
+					setTimeout(check, (expIn - 10) * 1000);
 				}
 				userRaw.value = ret;
 				return true;
@@ -58,13 +60,13 @@ async function check() {
 			});
 			if (res.success) {
 				localStorage.setItem(refreshTokenKey, res.refreshToken!);
-				Cookies.set(authTokenKey, res.authToken!);
+				Cookies.set(authTokenKey, res.authToken!, { path: cookPath });
 				if (await checkAK()) {
 					return;
 				}
 			}
 			localStorage.removeItem(refreshTokenKey);
-			Cookies.remove(authTokenKey);
+			Cookies.remove(authTokenKey, { path: cookPath });
 		}
 
 		if (userRaw.value) {

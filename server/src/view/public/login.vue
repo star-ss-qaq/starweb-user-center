@@ -45,6 +45,8 @@ watch(
 const data = reactive({ username: "", password: "", mode: LoginMode.UserName });
 const request = useRequest();
 const loading = ref(false);
+
+const cookPath = prefix;
 async function handleLogin() {
 	if (loading.value) return;
 	if (!data.username) {
@@ -57,7 +59,7 @@ async function handleLogin() {
 	try {
 		const res = await request.post("self:/login", { body: data });
 		if (res.success) {
-			Cookies.set(authTokenKey, res.authToken);
+			Cookies.set(authTokenKey, res.authToken, { path: cookPath });
 			localStorage.setItem(refreshTokenKey, res.refreshToken);
 			user!.value = parseJWT(res.authToken);
 		} else {

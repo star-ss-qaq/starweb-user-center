@@ -47,6 +47,8 @@ export class PublicRoute {
 	@View("register", new VueRender(() => import("@/view/public/register.vue")))
 	register: undefined;
 
+	@Post("renewToken")
+	renewToken: undefined;
 	@Post("refreshToken")
 	async refreshToken(
 		@Body() token: string,
@@ -55,7 +57,7 @@ export class PublicRoute {
 	) {
 		return await this.loginService.refresh(token, ip, ua);
 	}
-	@Post("check")
+	@Post("/check")
 	async check(
 		@Body()
 		{ system, withPermission }: { withPermission?: string[]; system: string },

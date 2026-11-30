@@ -107,12 +107,17 @@ export class LoginService {
 		}) as JwtPayload;
 		await db.delete("tokens").where("authToken", ret.authToken);
 	}
-	async checkToken(token: string, ua: string, ip?: string) {
+	async checkToken(
+		token: string,
+		ua: string,
+		ip?: string,
+		allowRefresh = false,
+	) {
 		try {
 			const ret = jwt.verify(token, defaultKey, {
 				ignoreExpiration: true,
 			}) as JwtPayload;
-			if (ret.exp! * 1000 < Date.now()) {
+			if (ret.exp! * 1000 < Date.now() + (allowRefresh ? 20000 : 0)) {
 				let { authToken } = ret;
 				const res = await db
 					.select("tokens")
@@ -138,13 +143,14 @@ export class LoginService {
 				return {
 					uid,
 					username,
-					newToken: this.createJWT(uid, username, authToken),
+					newToken: allowRefresh
+						? this.createJWT(uid, username, authToken)
+						: undefined,
 				};
 			}
 			return { uid: ret.uid, username: ret.username };
-		} catch {
-			return null;
-		}
+		} catch {}
+		return null;
 	}
 	async refresh(oldRefreshToken: string, ip: string, ua: string) {
 		const res = await db
