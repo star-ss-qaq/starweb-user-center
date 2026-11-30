@@ -101,6 +101,12 @@ export class LoginService {
 			success,
 		};
 	}
+	async logout(token: string) {
+		const ret = jwt.verify(token, defaultKey, {
+			ignoreExpiration: true,
+		}) as JwtPayload;
+		await db.delete("tokens").where("authToken", ret.authToken);
+	}
 	async checkToken(token: string, ua: string, ip?: string) {
 		try {
 			const ret = jwt.verify(token, defaultKey, {
