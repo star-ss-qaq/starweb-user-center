@@ -55,6 +55,11 @@ declare module "@thestarweb/star-framework-app-web"{
 				},
 				return:{"user": {"username": string,"uid": number,},"hasPermission": boolean,}
 			},
+			"/home/logout":{
+				prop:{
+				},
+				return:any
+			},
 		}
 	}
 	}
