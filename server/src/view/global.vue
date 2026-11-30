@@ -36,9 +36,7 @@ async function check() {
 			const ret = parseJWT(ak);
 			if (ret) {
 				const expIn = ret.exp - Date.now() / 1000;
-				console.log(expIn);
 				if (expIn < 20) {
-					console.log("ak续期", expIn);
 					await request.get("self:/", {});
 					return checkAK();
 				} else {

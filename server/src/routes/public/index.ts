@@ -89,7 +89,6 @@ export class PublicRoute {
 		const allowUrl = meta.flatMap(
 			(m) => m.meta?.["info-for-sucs"]?.baseUrl || [],
 		);
-		console.log(allowUrl);
 		if (!allowUrl.some((i) => referer.startsWith(i))) {
 			throw new ServerError("this url is not allow", 403);
 		}
