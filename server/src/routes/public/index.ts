@@ -45,7 +45,16 @@ export class PublicRoute {
 	}
 
 	@View("register", new VueRender(() => import("@/view/public/register.vue")))
-	register: undefined;
+	registerPage: undefined;
+	@Post("register")
+	async register(
+		@Body() { username, password }: { username: string; password: string },
+		@Ip() ip: string,
+	) {
+		if (!username) throw new ServerError("请输入用户名");
+		if (password.length < 6) throw new ServerError("密码至少需要6位");
+		return await this.loginService.register(username, password, ip);
+	}
 
 	@Post("renewToken")
 	renewToken: undefined;

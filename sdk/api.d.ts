@@ -42,6 +42,12 @@ declare module "@thestarweb/star-framework-app-web"{
 				},
 				return:any
 			},
+			"/register":{
+				prop:{
+					body:{"username": string,"password": string,},
+				},
+				return:any
+			},
 			"/renewToken":{
 				prop:{},
 				return:any

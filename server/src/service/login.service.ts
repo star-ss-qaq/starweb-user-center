@@ -8,6 +8,10 @@ import jwt, { JwtPayload } from "jsonwebtoken";
 export enum LoginMode {
 	UserName = 1,
 }
+export interface RegisterProp {
+	username: string;
+	password: string;
+}
 export interface LoginProp {
 	mode: LoginMode;
 	username: string;
@@ -24,6 +28,26 @@ export class LoginService {
 			.update(salt)
 			.digest("hex");
 	}
+
+	async register(username: string, password: string, ip: string) {
+		const exist = await db
+			.select("users")
+			.addSelect("username")
+			.where("username", username)
+			.one();
+		if (exist) {
+			throw new ServerError("已存在同名用户");
+		}
+		const s = this.randomStr(6);
+		await db.insert("users").data({
+			username,
+			password: this.passwordV1(password, s),
+			s,
+			regTime: new Date(),
+			regIp: ip,
+		});
+	}
+
 	async checkPassword(prop: LoginProp) {
 		const p = await db
 			.select("users")
