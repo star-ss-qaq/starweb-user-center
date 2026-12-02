@@ -7,6 +7,7 @@ import jwt, { JwtPayload } from "jsonwebtoken";
 
 export enum LoginMode {
 	UserName = 1,
+	Uid = 2,
 }
 export interface RegisterProp {
 	username: string;
@@ -14,7 +15,7 @@ export interface RegisterProp {
 }
 export interface LoginProp {
 	mode: LoginMode;
-	username: string;
+	username: string | number;
 	password: string;
 	ip: string;
 	ua: string;
@@ -28,6 +29,13 @@ export class LoginService {
 			.update(salt)
 			.digest("hex");
 	}
+	createPasswordData(password: string) {
+		const s = this.randomStr(6);
+		return {
+			password: this.passwordV1(password, s),
+			s,
+		};
+	}
 
 	async register(username: string, password: string, ip: string) {
 		const exist = await db
@@ -38,21 +46,39 @@ export class LoginService {
 		if (exist) {
 			throw new ServerError("已存在同名用户");
 		}
-		const s = this.randomStr(6);
 		await db.insert("users").data({
+			...this.createPasswordData(password),
 			username,
-			password: this.passwordV1(password, s),
-			s,
 			regTime: new Date(),
 			regIp: ip,
 		});
 	}
+	async changePassword(uid: number, oldPass: string, newPass: string) {
+		const res = await this.checkPassword({
+			mode: LoginMode.Uid,
+			username: uid,
+			password: oldPass,
+		});
+		console.log(oldPass, res);
+		if (res.success) {
+			await db
+				.update("users")
+				.set(this.createPasswordData(newPass))
+				.where("uid", res.uid);
+		} else {
+			throw new ServerError("原密码不匹配");
+		}
+	}
 
-	async checkPassword(prop: LoginProp) {
+	async checkPassword(prop: Pick<LoginProp, "username" | "mode" | "password">) {
 		const p = await db
 			.select("users")
 			.addSelect("uid", "username", "password", "s")
-			.where("username", prop.username)
+			.where(
+				prop.mode == LoginMode.UserName
+					? { username: prop.username as string }
+					: { uid: prop.username as number },
+			)
 			.one();
 		// 添加随机延迟，避免被探测密码比较的时间
 		await new Promise((r) => setTimeout(r, Math.random() * 200));
@@ -101,7 +127,7 @@ export class LoginService {
 		}
 		await db
 			.insert("loginLimit")
-			.data({ ip: prop.ip, id: prop.username, time: new Date() });
+			.data({ ip: prop.ip, id: `${prop.username}`, time: new Date() });
 		const { uid, username, success } = await this.checkPassword(prop);
 		if (success) {
 			const authToken = this.createAuthToken();
@@ -130,6 +156,9 @@ export class LoginService {
 			ignoreExpiration: true,
 		}) as JwtPayload;
 		await db.delete("tokens").where("authToken", ret.authToken);
+	}
+	async logoutOuterOfSelf(token: string, uid: number) {
+		await db.delete("tokens").where("authToken", token).where("uid", uid);
 	}
 	async checkToken(
 		token: string,
@@ -202,5 +231,19 @@ export class LoginService {
 		return {
 			success: false,
 		};
+	}
+	async loginCount(uid: number) {
+		const { count } = await db
+			.select("tokens")
+			.count("*", "count")
+			.where("uid", uid)
+			.one();
+		return count;
+	}
+	async logins(uid: number) {
+		return await db
+			.select("tokens")
+			.addSelect("time", "ua", "ip", "authToken")
+			.where("uid", uid);
 	}
 }

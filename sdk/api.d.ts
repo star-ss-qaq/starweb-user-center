@@ -29,15 +29,14 @@ declare module "@thestarweb/star-framework-app-web"{
 				return:any
 			},
 			"/home/safe":{
-				prop:{
-				},
+				prop:{},
 				return:any
 			},
 		}
 		POST:{
 			"/login":{
 				prop:{
-					body:{"mode": 1,"username": string,"password": string,},
+					body:{"mode": 1|2,"username": (string)|(number),"password": string,},
 					header?:{"user-agent": string,},
 				},
 				return:any
@@ -65,8 +64,25 @@ declare module "@thestarweb/star-framework-app-web"{
 				},
 				return:{"user": {"username": string,"uid": number,},"hasPermission": boolean,}
 			},
+			"/home/logins":{
+				prop:{
+				},
+				return:any
+			},
 			"/home/logout":{
 				prop:{
+				},
+				return:any
+			},
+			"/home/logoutOtherOfSelf":{
+				prop:{
+					body:{"token": string,},
+				},
+				return:any
+			},
+			"/home/change-password":{
+				prop:{
+					body:{"oldPassword": string,"newPassword": string,},
 				},
 				return:any
 			},

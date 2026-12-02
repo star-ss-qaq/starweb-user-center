@@ -1,6 +1,7 @@
 import { LoginInfo, User } from "@/interceptor/login.interceptor";
 import { LoginProp, LoginService } from "@/service/login.service";
 import { PermissionService } from "@/service/permission.service";
+import { checkPassword } from "@/utils/password";
 import {
 	Body,
 	Get,
@@ -52,7 +53,8 @@ export class PublicRoute {
 		@Ip() ip: string,
 	) {
 		if (!username) throw new ServerError("请输入用户名");
-		if (password.length < 6) throw new ServerError("密码至少需要6位");
+				const newPassError = checkPassword(password)
+				if(newPassError) throw new ServerError(newPassError);
 		return await this.loginService.register(username, password, ip);
 	}
 

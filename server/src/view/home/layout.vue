@@ -4,7 +4,9 @@
 			{{ user?.username }}
 			<a href="javascript:void(0)" @click="handleLogout">退出</a>
 		</template>
-		<sf-route />
+		<div class="main">
+			<sf-route />
+		</div>
 		<footer>
 			<Version />
 		</footer>
@@ -51,3 +53,9 @@ async function handleLogout() {
 	}
 }
 </script>
+<style lang="css" scoped>
+.main {
+	max-width: 80%;
+	margin: 20px auto;
+}
+</style>
