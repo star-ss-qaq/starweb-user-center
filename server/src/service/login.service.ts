@@ -1,7 +1,7 @@
 import { db } from "@/database";
 import { tokens } from "@/database/tokens";
 import { ServerError } from "@thestarweb/star-framework-app-web";
-import { Or } from "@thestarweb/star-framework-db";
+import { Or, Raw } from "@thestarweb/star-framework-db";
 import { createHash } from "crypto";
 import jwt, { JwtPayload } from "jsonwebtoken";
 
@@ -21,6 +21,10 @@ export interface LoginProp {
 	ua: string;
 }
 const defaultKey = "sucs";
+
+const akMaxTime = 60 * 60;
+const rkMaxTime = 30 * 24 * 60 * 60;
+
 @SFSideOnly("server")
 export class LoginService {
 	passwordV1(password: string, salt: string) {
@@ -59,7 +63,6 @@ export class LoginService {
 			username: uid,
 			password: oldPass,
 		});
-		console.log(oldPass, res);
 		if (res.success) {
 			await db
 				.update("users")
@@ -107,8 +110,13 @@ export class LoginService {
 	private createRefreshToken() {
 		return this.randomStr(tokens.columns.refreshToken.length);
 	}
-	private createJWT(uid: number, username: string, authToken: string) {
-		return jwt.sign({ uid, username, authToken }, defaultKey, {
+	private createJWT(
+		uid: number,
+		username: string,
+		authToken: string,
+		bindIp: string,
+	) {
+		return jwt.sign({ uid, username, authToken, bindIp }, defaultKey, {
 			expiresIn: "5m",
 		});
 	}
@@ -132,18 +140,21 @@ export class LoginService {
 		if (success) {
 			const authToken = this.createAuthToken();
 			const refreshToken = this.createRefreshToken();
+			const now = new Date();
 			await db.insert("tokens").data({
 				authToken,
 				refreshToken,
-				time: new Date(),
+				loginTime: now,
 				uid,
+				loginIp: prop.ip,
+				activeTime: now,
+				activeIp: prop.ip,
 				ua: prop.ua,
-				ip: prop.ip,
 			});
 
 			return {
 				success,
-				authToken: this.createJWT(uid, username, authToken),
+				authToken: this.createJWT(uid, username, authToken, prop.ip),
 				refreshToken,
 			};
 		}
@@ -163,56 +174,84 @@ export class LoginService {
 	async checkToken(
 		token: string,
 		ua: string,
-		ip?: string,
+		ip: string,
 		allowRefresh = false,
 	) {
 		try {
 			const ret = jwt.verify(token, defaultKey, {
 				ignoreExpiration: true,
 			}) as JwtPayload;
-			if (ret.exp! * 1000 < Date.now() + (allowRefresh ? 20000 : 0)) {
+			if (
+				ret.bindIp !== ip ||
+				ret.exp! * 1000 < Date.now() + (allowRefresh ? 20000 : 0)
+			) {
 				let { authToken } = ret;
 				const res = await db
 					.select("tokens")
-					.addSelect("uid", "ip")
+					.addSelect("uid", "activeIp")
 					.join("users")
 					.on("users.uid", "tokens.uid")
 					.addSelect("users.username")
 					.where("authToken", authToken)
 					.where("ua", ua)
+					// 如果token一小时都没有活跃，则作废这个token
+					.where("activeTime", ">", Date.now() / 1000 - akMaxTime)
 					.one();
 				if (!res) return null;
-				const { uid, username, ip: lastIP } = res;
-				// TODO 完善IP检测等机制
-				// if (ip && ip !== lastIP) {
-				// 	console.log("ip变更，更新token");
-				// 	const newToken = this.createAuthToken();
-				// 	await db
-				// 		.update("tokens")
-				// 		.set({ ip, authToken: newToken })
-				// 		.where("authToken", authToken);
-				// 	authToken = newToken;
-				// }
-				return {
-					uid,
-					username,
-					newToken: allowRefresh
-						? this.createJWT(uid, username, authToken)
-						: undefined,
-				};
+				const { uid, username, activeIp } = res;
+				if (allowRefresh) {
+					await this.removeToken();
+					// TODO 完善IP检测等机制
+					if (ip !== activeIp) {
+						console.log("ip变更，更新token");
+						const newToken = this.createAuthToken();
+						await db
+							.update("tokens")
+							.set({
+								activeIp: ip,
+								activeTime: new Date(),
+								authToken: newToken,
+							})
+							.where("authToken", authToken);
+						authToken = newToken;
+					} else {
+						if (ip !== activeIp) {
+							return null;
+						}
+						await db
+							.update("tokens")
+							.set({
+								activeTime: new Date(),
+							})
+							.where("authToken", authToken);
+					}
+					return {
+						uid,
+						username,
+						newToken: this.createJWT(uid, username, authToken, ip),
+					};
+				} else {
+					return {
+						uid,
+						username,
+					};
+				}
 			}
 			return { uid: ret.uid, username: ret.username };
 		} catch {}
 		return null;
 	}
 	async refresh(oldRefreshToken: string, ip: string, ua: string) {
+		await this.removeToken();
 		const res = await db
 			.select("tokens")
-			.addSelect("uid", "ip")
+			.addSelect("uid")
 			.join("users")
 			.on("users.uid", "tokens.uid")
 			.addSelect("users.username")
 			.where("refreshToken", oldRefreshToken)
+			// 如果token一小时都没有活跃，则作废这个token
+			.where("activeTime", ">", Date.now() / 1000 - rkMaxTime)
 			.where("ua", ua)
 			.one();
 		if (res) {
@@ -220,11 +259,11 @@ export class LoginService {
 			const refreshToken = this.createRefreshToken();
 			await db
 				.update("tokens")
-				.set({ authToken, refreshToken, ip })
+				.set({ authToken, refreshToken, activeIp: ip, activeTime: new Date() })
 				.where("refreshToken", oldRefreshToken);
 			return {
 				success: true,
-				authToken: this.createJWT(res.uid, res.username, authToken),
+				authToken: this.createJWT(res.uid, res.username, authToken, ip),
 				refreshToken,
 			};
 		}
@@ -240,10 +279,39 @@ export class LoginService {
 			.one();
 		return count;
 	}
+	lastDeleteTime = 0;
+	async removeToken() {
+		let now = Date.now();
+		if (this.lastDeleteTime > now - 60 * 1000) {
+			return;
+		}
+		await db
+			.delete("tokens")
+			.where(
+				Raw(
+					(table) =>
+						`((${table.refreshToken} IS NULL AND ${table.activeTime} < ${Date.now() / 1000 - akMaxTime}) OR (${table.activeTime} < ${Date.now() / 1000 - rkMaxTime}))`,
+				),
+			);
+	}
 	async logins(uid: number) {
+		await this.removeToken();
 		return await db
 			.select("tokens")
-			.addSelect("time", "ua", "ip", "authToken")
-			.where("uid", uid);
+			.addSelect(
+				"activeIp",
+				"activeTime",
+				"loginIp",
+				"loginTime",
+				"ua",
+				"authToken",
+			)
+			.where("uid", uid)
+			.where(
+				Raw(
+					(table) =>
+						`((${table.refreshToken} IS NULL AND ${table.activeTime} > ${Date.now() / 1000 - akMaxTime}) OR (${table.refreshToken} IS NOT NULL AND ${table.activeTime} > ${Date.now() / 1000 - rkMaxTime}))`,
+				),
+			);
 	}
 }
