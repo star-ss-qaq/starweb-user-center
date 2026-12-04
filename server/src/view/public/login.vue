@@ -3,6 +3,7 @@
 		<h1>登录</h1>
 		<Input v-model="data.username" placeholder="用户名" />
 		<Input v-model="data.password" placeholder="密码" type="password" />
+		<CheckBox v-model="data.remember">记住登录</CheckBox>
 		<Button theme="primary" :loading="loading" @click="handleLogin">
 			登录
 		</Button>
@@ -20,7 +21,7 @@ import { LoginInfo } from "@/interceptor/login.interceptor";
 import { LoginMode } from "@/service/login.service";
 import { parseJWT } from "@/utils/parse-jwt";
 import { usePrefix, useRequest } from "@thestarweb/star-framework-app-web-vue";
-import { Button, Input, notification } from "@thestarweb/ui";
+import { Button, CheckBox, Input, notification } from "@thestarweb/ui";
 import Cookies from "js-cookie";
 import { inject, reactive, Ref, ref, watch } from "vue";
 
@@ -42,7 +43,12 @@ watch(
 	{ deep: true },
 );
 
-const data = reactive({ username: "", password: "", mode: LoginMode.UserName });
+const data = reactive({
+	username: "",
+	password: "",
+	mode: LoginMode.UserName,
+	remember: false,
+});
 const request = useRequest();
 const loading = ref(false);
 
@@ -60,7 +66,9 @@ async function handleLogin() {
 		const res = await request.post("self:/login", { body: data });
 		if (res.success) {
 			Cookies.set(authTokenKey, res.authToken, { path: cookPath });
-			localStorage.setItem(refreshTokenKey, res.refreshToken);
+			if (res.refreshToken) {
+				localStorage.setItem(refreshTokenKey, res.refreshToken);
+			}
 			user!.value = parseJWT(res.authToken);
 		} else {
 			notification({

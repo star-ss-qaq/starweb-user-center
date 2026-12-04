@@ -36,7 +36,7 @@ declare module "@thestarweb/star-framework-app-web"{
 		POST:{
 			"/login":{
 				prop:{
-					body:{"mode": 1|2,"username": (string)|(number),"password": string,},
+					body:{"mode": 1|2,"username": (string)|(number),"password": string,"remember"?: boolean,},
 					header?:{"user-agent": string,},
 				},
 				return:any

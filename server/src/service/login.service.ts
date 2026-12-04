@@ -17,6 +17,7 @@ export interface LoginProp {
 	mode: LoginMode;
 	username: string | number;
 	password: string;
+	remember?: boolean;
 	ip: string;
 	ua: string;
 }
@@ -139,7 +140,7 @@ export class LoginService {
 		const { uid, username, success } = await this.checkPassword(prop);
 		if (success) {
 			const authToken = this.createAuthToken();
-			const refreshToken = this.createRefreshToken();
+			const refreshToken = prop.remember ? this.createRefreshToken() : null;
 			const now = new Date();
 			await db.insert("tokens").data({
 				authToken,
