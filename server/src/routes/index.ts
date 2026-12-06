@@ -1,21 +1,22 @@
+import { cookieInterceptor } from "@/interceptor/cookie.interceptor.js";
+import { createLoginInterceptor } from "@/interceptor/login.interceptor.js";
+import { LoginService } from "@/service/login.service.js";
+import { PermissionService } from "@/service/permission.service.js";
+import Global from "@/view/global.vue";
 import {
 	AddInterceptor,
 	Layout,
 	SubRoute,
 } from "@thestarweb/star-framework-app-web";
-import { Inject } from "@thestarweb/star-framework-di";
-import { PublicRoute } from "./public/index.js";
-import { cookieInterceptor } from "@/interceptor/cookie.interceptor.js";
-import { HomeRoute } from "./home/index.js";
-import { addInterceptor } from "@thestarweb/star-framework-app-web/src/interceptor/index.js";
-import { createLoginInterceptor } from "@/interceptor/login.interceptor.js";
-import { LoginService } from "@/service/login.service.js";
 import { VueRender } from "@thestarweb/star-framework-app-web-vue";
-import Global from "@/view/global.vue";
-import { PermissionService } from "@/service/permission.service.js";
+import { addInterceptor } from "@thestarweb/star-framework-app-web/src/interceptor/index.js";
+import { Inject } from "@thestarweb/star-framework-di";
+import { HomeRoute } from "./home/index.js";
+import { PublicRoute } from "./public/index.js";
+import { UserRoute } from "./user.js";
 
 @AddInterceptor([cookieInterceptor])
-@Layout(new VueRender(() => Global),(o) => ({
+@Layout(new VueRender(() => Global), (o) => ({
 	...o,
 	title: o.title ? `${o.title} - 星星站点用户中心` : "星星站点用户中心",
 	htmlMeta: {
@@ -45,4 +46,8 @@ export class Route {
 	@Inject()
 	@SubRoute("home")
 	home!: HomeRoute;
+
+	@Inject()
+	@SubRoute("user")
+	user!: UserRoute;
 }
