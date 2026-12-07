@@ -1,8 +1,11 @@
 <template>
 	<Page :menu="menu">
 		<template #headerRight>
-			{{ user?.username }}
-			<a href="javascript:void(0)" @click="handleLogout">退出</a>
+			<div class="login-info">
+				<img :src="headImage" class="head-image" />
+				{{ user?.username }}
+				<a href="javascript:void(0)" @click="handleLogout">退出</a>
+			</div>
 		</template>
 		<div class="main">
 			<sf-route />
@@ -20,6 +23,7 @@ import { LoginInfo } from "@thestarweb/star-web-user-center-sdk";
 import { MenuItem, Page } from "@thestarweb/ui";
 import { inject, Ref, watch } from "vue";
 import Cookies from "js-cookie";
+import { useHead } from "@/utils/use-head";
 const user = inject<Ref<LoginInfo | null>>("user");
 watch(
 	() => user,
@@ -37,6 +41,7 @@ const menu: MenuItem[] = [
 	{ title: "账号安全", path: `${prefix}home/safe` },
 ];
 let isLogout = false;
+const headImage = useHead(() => user?.value?.uid as any);
 const request = useRequest();
 async function handleLogout() {
 	if (isLogout) return;
@@ -57,5 +62,16 @@ async function handleLogout() {
 .main {
 	max-width: 80%;
 	margin: 20px auto;
+}
+.login-info {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: var(--star-ui-default-padding);
+}
+.head-image {
+	width: 32px;
+	height: 32px;
+	border-radius: var(--star-ui-default-padding);
 }
 </style>

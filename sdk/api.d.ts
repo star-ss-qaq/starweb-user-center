@@ -32,6 +32,16 @@ declare module "@thestarweb/star-framework-app-web"{
 				prop:{},
 				return:any
 			},
+			"/user/:uid":{
+				prop:{
+				},
+				return:any
+			},
+			"/user/head/:uid":{
+				prop:{
+				},
+				return:any
+			},
 		}
 		POST:{
 			"/login":{

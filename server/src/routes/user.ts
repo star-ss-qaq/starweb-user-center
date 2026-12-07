@@ -3,9 +3,21 @@ import {
 	Get,
 	Param,
 	ResponseWithMeta,
+	View,
 } from "@thestarweb/star-framework-app-web";
+import { VueRender } from "@thestarweb/star-framework-app-web-vue";
 
 export class UserRoute {
+	@View(":uid", new VueRender(() => import("@/view/user/index.vue")))
+	async index(@Param("uid") uid: number) {
+		const user = await db
+			.select("users")
+			.addSelect("username", "regTime", "lastLoginTime")
+			.where("uid", uid)
+			.one();
+		if (!user) return new ResponseWithMeta(null, { code: 404 });
+		return { user };
+	}
 	@Get("head/:uid")
 	async getHead(@Param("uid") uid: number) {
 		const u = await db
