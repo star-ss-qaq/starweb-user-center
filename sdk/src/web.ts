@@ -10,7 +10,7 @@ export function initWeb(
 	const url = new URL("./token-message", baseUrl);
 	iframe.src = url.toString();
 	window.addEventListener("message", (ev) => {
-		if (ev.origin === url.origin) {
+		if (ev.origin === url.origin && ev.source === iframe.contentWindow) {
 			Cookies.set("token", ev.data.ak!);
 			onChange(ev.data);
 		}
