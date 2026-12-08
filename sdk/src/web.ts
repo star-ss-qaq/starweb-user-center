@@ -23,9 +23,13 @@ export function initWeb(
 	function openLogin() {
 		open(getLoginPage(), "loginWindow", "width=400,height=500");
 	}
+	function getHeadImgUrl(uid: number) {
+		const url = new URL(`./user/head/${uid}`, baseUrl);
+		return url.toString();
 	}
 	return {
 		getLoginPage,
 		openLogin,
+		getHeadImgUrl,
 	};
 }
