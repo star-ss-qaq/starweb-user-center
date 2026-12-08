@@ -16,4 +16,16 @@ export function initWeb(
 		}
 	});
 	document.body.append(iframe);
+	function getLoginPage() {
+		const url = new URL("./login", baseUrl);
+		return url.toString();
+	}
+	function openLogin() {
+		open(getLoginPage(), "loginWindow", "width=400,height=500");
+	}
+	}
+	return {
+		getLoginPage,
+		openLogin,
+	};
 }

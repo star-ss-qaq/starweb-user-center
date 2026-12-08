@@ -31,6 +31,7 @@ watch(
 	() => user,
 	() => {
 		if (user?.value) {
+			if (window.opener) window.close();
 			const to =
 				new URL(location.href).searchParams.get("from") || `${prefix}home`;
 			if (to.startsWith("/")) {
@@ -40,7 +41,7 @@ watch(
 			}
 		}
 	},
-	{ deep: true },
+	{ deep: true, immediate: true },
 );
 
 const data = reactive({
